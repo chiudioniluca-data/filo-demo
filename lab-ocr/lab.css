@@ -1,0 +1,18 @@
+* { box-sizing: border-box }
+body { margin: 0; background: #faf6ee; color: #381e30; font: 1rem/1.45 system-ui,sans-serif }
+main { width: min(100% - 2rem, 29rem); margin: auto; padding: 1rem 0 2rem }
+header { display: flex; align-items: center; justify-content: space-between; font: bold 1.8rem Georgia,serif; border-bottom: 1px solid #dcd1c5; padding-bottom: .6rem }
+small { font: bold .75rem monospace; text-transform: uppercase; letter-spacing: .08em }
+h1 { font: 2rem Georgia,serif; margin: 1rem 0 .4rem }
+p { font-size: .9rem; margin: .6rem 0 1rem }
+#cache { border-left: 4px solid #bd582e; padding-left: .65rem }
+label { font-weight: 600 }
+button, select, textarea { font: inherit; color: inherit; background: #fffdf6; border: 1px solid #947788; padding: .65rem; min-height: 48px; border-radius: .65rem; width: 100%; margin-top: .4rem }
+button { font-weight: 600; cursor: pointer }
+button:disabled { opacity: .55; cursor: default }
+#start { background: #492038; color: white }
+.choices, dl { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: .55rem }
+dl { font-size: .875rem; border-block: 1px dashed #947788; padding: .7rem 0 }
+dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums }
+canvas { width: 100%; max-height: 12rem; object-fit: contain; margin-top: .75rem }
+progress { width: 100%; accent-color: #492038 }

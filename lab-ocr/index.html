@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; worker-src 'self'; frame-src 'self'; img-src 'self' blob: data:; base-uri 'none'; form-action 'none'">
+  <title>Filo · Prova OCR</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./lab.css">
+  <script type="module" src="./lab.js"></script>
+</head>
+<body>
+<main>
+<header>Filo <small>Laboratorio 04</small></header>
+<h1>Leggi una foto</h1>
+<p>Prova locale. Usa un’etichetta di test senza dati personali. L’immagine resta in memoria durante la prova.</p>
+<p id="cache" role="status">Verifica delle risorse locali…</p>
+<label for="language">Lingua dell’etichetta</label>
+<select id="language">
+  <option value="ita">Italiano</option><option value="eng">Inglese</option>
+  <option value="fra">Francese</option><option value="ita+eng+fra">Tutte e tre</option>
+</select>
+<div class="choices">
+  <button id="take">Scatta foto</button><button id="pick">Scegli foto</button>
+</div>
+<input hidden id="camera" type="file" accept="image/*" capture="environment">
+<input hidden id="file" type="file" accept="image/*">
+<canvas hidden width="1" height="1" aria-label="Anteprima ridimensionata"></canvas>
+<p id="state" role="status">Scegli una foto oppure trascrivi il testo.</p>
+<progress hidden max="1" aria-label="Avanzamento della fase corrente"></progress>
+<div class="choices">
+  <button disabled id="start">Leggi testo</button><button disabled id="cancel">Annulla</button>
+</div>
+<dl><dt>Inizializzazione</dt><dd id="init">—</dd><dt>Riconoscimento</dt><dd id="read">—</dd></dl>
+<label for="text">Testo da verificare o inserire a mano</label>
+<textarea id="text" rows="4" autocomplete="off" spellcheck="false" autocorrect="off" placeholder="Controlla fibre e percentuali sulla foto"></textarea>
+<p>Ogni nuova lettura sostituisce il testo. Nessun risultato viene salvato o valutato.</p>
+<button id="reset">Cancella prova</button>
+<p><a href="./ATTRIBUTIONS.txt" target="_blank" rel="noopener">Licenze e attribuzioni</a></p>
+</main>
+</body>
+</html>
