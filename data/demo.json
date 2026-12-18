@@ -1,0 +1,7 @@
+{
+  "title": "Maglietta · Dati dimostrativi",
+  "items": [
+    { "name": "Cotone", "percent": 80 },
+    { "name": "Lino", "percent": 20 }
+  ]
+}

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#faf6ee">
+  <title>Filo · Campione dimostrativo</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/filo-192.png">
+  <link rel="apple-touch-icon" href="./icons/filo-180.png">
+  <link rel="stylesheet" href="./css/style.css">
+  <script type="module" src="./js/main.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <strong><img src="./icons/filo-192.png" width="32" height="32" alt="">Filo</strong>
+      <span>Prototipo</span>
+    </header>
+    <div class="samples" aria-hidden="true">
+      <div class="check"></div><div class="stripe"></div><div class="plain"></div>
+      <div class="tag">N° 01</div>
+    </div>
+    <small>Laboratorio tessile</small>
+    <h1>Leggi l’etichetta</h1>
+    <p>Apri il campione per vedere una composizione di fantasia, anche senza rete.</p>
+    <section id="result" aria-live="polite"></section>
+    <button type="button" disabled><span>Apri campione</span><b aria-hidden="true">→</b></button>
+    <noscript>Attiva JavaScript per aprire il campione.</noscript>
+    <footer><span id="status" role="status">Preparazione offline…</span><span>Demo 01</span></footer>
+  </main>
+</body>
+</html>
