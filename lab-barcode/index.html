@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src data: blob:; media-src 'self' blob:; form-action 'none'; base-uri 'none'">
+  <title>Filo · Cerca un capo</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./vendor/zxing-browser.min.js"></script>
+  <script type="module" src="./main.js?v=single-result-1"></script>
+</head>
+<body>
+<main>
+<header><strong>Filo</strong> Laboratorio GTIN</header>
+<h1>Prova fotocamera</h1>
+<div class="actions">
+  <button id="live" disabled>Fotocamera</button>
+  <button id="photo" disabled>Scegli foto</button>
+</div>
+<input hidden id="image" type="file" accept="image/*">
+<video hidden muted playsinline aria-label="Anteprima fotocamera"></video>
+<button hidden id="stop">Interrompi</button>
+<p>Tre codici di prova documentati online. Nessuna verifica fisica.</p>
+<form novalidate>
+  <label for="code">Cifre sotto il codice a barre</label>
+  <input id="code" type="text" inputmode="numeric" autocomplete="off" required aria-describedby="hint">
+  <small id="hint">8, 12 o 13 cifre, inclusi gli zeri iniziali.</small>
+  <button id="search" disabled>Cerca prodotto</button>
+</form>
+<div id="result" aria-live="polite" aria-atomic="true"><p>Apertura del catalogo locale…</p></div>
+<small><a href="./vendor/ATTRIBUTIONS.txt" target="_blank" rel="noopener">Licenze del lettore</a></small>
+</main>
+</body>
+</html>
