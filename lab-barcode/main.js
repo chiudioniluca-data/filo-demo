@@ -1,3 +1,4 @@
+import { monitorOffline } from './offline.js'
 import { indexProducts, lookup } from './domain/lookup.js'
 import { productCard } from './ui/product.js'
 import { createScanner } from './services/scanner.js'
@@ -50,7 +51,10 @@ async function start() {
     event.preventDefault()
     search(input.value)
   }
-  input.oninput = () => reset()
+  input.oninput = () => {
+    // Conserva l'esito precedente. Interrompi solo un'acquisizione in corso.
+    if (!el('stop').hidden) reset()
+  }
   el('live').onclick = () => {
     begin('Inquadra un solo codice, orizzontale e al centro.')
     scanner.live()
@@ -77,8 +81,10 @@ async function start() {
   reset()
   el('live').disabled = el('photo').disabled = !scanAvailable
   el('search').disabled = false
+  if (window.navigator) monitorOffline(el('offline'), scanAvailable)
 }
 
 start().catch(() => {
+  el('offline').textContent = 'Offline non disponibile'
   showMessage('Catalogo non disponibile o incoerente. Controlla il server e ricarica.')
 })

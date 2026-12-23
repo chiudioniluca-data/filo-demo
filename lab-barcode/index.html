@@ -3,20 +3,24 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src data: blob:; media-src 'self' blob:; form-action 'none'; base-uri 'none'">
-  <title>Filo · Cerca un capo</title>
-  <link rel="icon" href="data:,">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; form-action 'none'; base-uri 'none'">
+  <title>Filo Barcode</title>
+  <meta name="theme-color" content="#faf6ee">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/barcode-192.png">
+  <link rel="apple-touch-icon" href="./icons/barcode-180.png">
   <link rel="stylesheet" href="./style.css">
   <script defer src="./vendor/zxing-browser.min.js"></script>
-  <script type="module" src="./main.js?v=single-result-1"></script>
+  <script type="module" src="./main.js"></script>
 </head>
 <body>
 <main>
 <header><strong>Filo</strong> Laboratorio GTIN</header>
-<h1>Prova fotocamera</h1>
+<small id="offline" role="status">Verifica disponibilità offline…</small>
+<h1>Identifica un capo</h1>
 <div class="actions">
-  <button id="live" disabled>Fotocamera</button>
-  <button id="photo" disabled>Scegli foto</button>
+  <button id="live" disabled>Scansiona codice a barre</button>
+  <button id="photo" disabled>Leggi da fotografia</button>
 </div>
 <input hidden id="image" type="file" accept="image/*">
 <video hidden muted playsinline aria-label="Anteprima fotocamera"></video>
