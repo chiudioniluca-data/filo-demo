@@ -36,17 +36,19 @@ body:has(#finder[open]) { overflow:hidden }
 .thread {
   position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
   width:min(86vw, 34rem, 102vh); aspect-ratio:2.5;
-  border:2px solid #faf6ee; border-radius:1.55rem .6rem 1.55rem .6rem;
+  border-radius:5% / 12.5%;
   box-shadow:0 0 0 100vmax #20131a66, inset 0 0 3px #20131a;
   pointer-events:none;
 }
-.thread::after {
-  content:""; position:absolute; right:12%; bottom:-3px; width:2.75rem;
-  border-bottom:4px dashed #492038;
+#finder[open] { touch-action:none }
+.thread svg {
+  position:absolute; inset:0; width:100%; height:100%; overflow:visible;
+  fill:none; stroke:#faf6ee; stroke-width:2.25; stroke-linecap:round;
+  filter:drop-shadow(0 1px 2px #20131a88);
 }
 #aim {
-  position:absolute; bottom:calc(100% + .8rem); left:0; width:100%;
-  text-align:center; font-weight:600; text-shadow:0 1px 4px #000;
+  position:absolute; top:calc(100% + 1rem); left:0; width:100%;
+  text-align:center; font-size:.95rem; text-shadow:0 1px 4px #000;
 }
 .tools, #close { position:absolute; z-index:1 }
 .tools {
@@ -60,15 +62,21 @@ body:has(#finder[open]) { overflow:hidden }
 #finder button:focus-visible { outline:3px solid white; outline-offset:3px }
 #finder #close {
   bottom:calc(env(safe-area-inset-bottom) + 1.25rem);
-  left:50%; transform:translateX(-50%); width:min(76%,18rem);
-  min-height:52px; border-radius:2rem; background:#faf6ee; color:#492038;
+  left:50%; transform:translateX(-50%); width:min(60%,12rem);
+  min-height:48px; border-radius:2rem; background:#492038; color:#faf6ee; border-color:transparent; font-weight:500;
 }
 @media (max-height:430px) {
   .thread { width: min(60vw, 84vh) }
-  #aim { bottom:calc(100% + .25rem) }
+  #aim { top:auto; bottom:calc(100% + .25rem) }
   #finder #close { bottom:calc(env(safe-area-inset-bottom) + .45rem) }
   .tools { top:calc(env(safe-area-inset-top) + .25rem) }
 }
-#finder .tools button { padding:.55rem .65rem; font-size:.9rem }
+#finder .tools button { padding:.45rem; min-width:4rem; border-radius:1rem; font-size:.8rem; font-weight:500; line-height:1.15; background:#211b20db; border-color:transparent }
 #finder .tools button[aria-pressed=true] { background:#faf6ee; color:#381e30 }
-.tools button[aria-pressed=true]::before { content:"✓ " }
+#finder .tools button:not([hidden]) { display:flex; flex-direction:column; align-items:center; gap:.2rem }
+.tools svg { width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:2; stroke-linejoin:round; stroke-linecap:round }
+.tools [aria-pressed=true] .muted, .tools [aria-pressed=false] .lit { display:none }
+@media (max-width:350px) {
+  #finder .tools button { padding:.4rem; font-size:.84rem }
+  .tools { gap:.3rem }
+}

@@ -1,6 +1,6 @@
 const scope = self.registration.scope
 const prefix = 'filo-barcode:' + scope + ':'
-const version = prefix + 'v3'
+const version = prefix + 'v4'
 const urls = [
   'index.html', 'style.css', 'main.js', 'offline.js', 'manifest.webmanifest',
   'domain/gtin.js', 'domain/lookup.js', 'services/scanner.js', 'ui/product.js',

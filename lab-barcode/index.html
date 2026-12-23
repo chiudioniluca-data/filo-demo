@@ -27,10 +27,20 @@
   <video hidden muted playsinline aria-label="Anteprima fotocamera"></video>
   <div class="tools">
     <strong>Filo</strong>
-    <button id="sound" hidden aria-pressed="true">Suono</button>
-    <button id="torch" hidden aria-pressed="false">Torcia</button>
+    <button id="sound" hidden aria-pressed="true">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="lit" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path class="muted" d="M3 3l18 18"/></svg>
+      Suono
+    </button>
+    <button id="torch" hidden aria-pressed="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-4 5v8H9v-8zM9 13h6"/><path class="lit" d="M12 2v3M5 3l2 2m12-2-2 2"/><path class="muted" d="M3 3l18 18"/></svg>
+      Torcia
+    </button>
   </div>
-  <div class="thread"><span id="aim">Centra il codice a barre</span></div>
+  <div class="thread">
+    <svg aria-hidden="true" viewBox="0 0 320 128">
+      <path vector-effect="non-scaling-stroke" d="M0 81V16Q0 0 16 0H304Q320 0 320 16V112Q320 128 304 128H16Q0 128 0 112V104C0 88-15 90-15 100S6 111 10 95"/>
+    </svg>
+    <span id="aim">Inquadra il codice a barre</span></div>
   <button id="close" autofocus>Interrompi</button>
 </dialog>
 <button hidden id="stop">Interrompi</button>

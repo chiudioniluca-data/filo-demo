@@ -121,16 +121,31 @@ export function createScanner(video, onCode, onError, torch) {
       if (report) {
         if (!code) {
           attempt(false, 1280)
-          const crop = document.createElement('canvas')
-          crop.width = Math.min(2000, Math.round(w * .6))
-          crop.height = Math.min(2000, Math.round(h * .6))
-          crop.getContext('2d').drawImage(image, (w-crop.width)/2, (h-crop.height)/2,
-            crop.width, crop.height, 0, 0, crop.width, crop.height)
-          const started = performance.now()
-          notes.push('Centro ' + crop.width + '×' + crop.height +
-            (decode(crop, false, 2000) ? ' letto ' : ' fallito ') +
-            Math.round(performance.now()-started) + ' ms')
-          crop.width = crop.height = 1
+          // Bande orizzontali a scala 1:1. Un solo canvas temporaneo per volta.
+          const strip = document.createElement('canvas')
+          const width = Math.min(4096, w)
+          const height = Math.min(384, h)
+          const x = Math.floor((w - width) / 2)
+          for (const fraction of h <= height ? [.5] : [.5, .25, .75]) {
+            await new Promise(resolve => setTimeout(resolve, 0))
+            if (id !== generation) return
+            const y = Math.max(0, Math.min(h-height, Math.round(h*fraction-height/2)))
+            const started = performance.now()
+            let status = 'non letto'
+            try {
+              strip.width = width
+              strip.height = height
+              strip.getContext('2d').drawImage(image, x, y, width, height, 0, 0, width, height)
+              if (reader.decodeFromCanvas(strip)?.getText()) status = 'letto'
+            } catch (error) {
+              if (error.name === 'RangeError') status = 'memoria insufficiente'
+            } finally {
+              strip.width = strip.height = 1
+            }
+            notes.push('Banda ' + fraction*100 + '% ' + width + '×' + height +
+              ' ' + status + ' ' + Math.round(performance.now()-started) + ' ms')
+            if (status !== 'non letto') break
+          }
         }
         report(notes.join(' · '))
       }
@@ -156,8 +171,9 @@ export function createScanner(video, onCode, onError, torch) {
       }
       stream = media
       for (const track of media.getVideoTracks()) {
-        track.onended = () => { if (id === generation) report?.(notes.join(' · '))
-      if (id === generation) fail('Fotocamera interrotta.') }
+        track.onended = () => {
+          if (id === generation) fail('Fotocamera interrotta.')
+        }
       }
       video.hidden = false
       video.srcObject = media

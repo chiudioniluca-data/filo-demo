@@ -74,8 +74,20 @@ async function start() {
   const diagnostics = el('diagnosis')
   const sound = confirmation(el('sound'))
   const scanner = createScanner(document.querySelector('video'), code => search(code, true),
-    finish, el('torch'))
+    message => {
+      finish()
+      showMessage(message)
+    }, el('torch'))
   const finder = el('finder')
+  // Solo il dialogo aperto intercetta il gesto a due dita su WebKit.
+  function preventZoom(event) {
+    if (finder.open && (event.type.startsWith('gesture') || event.touches?.length > 1)) {
+      event.preventDefault()
+    }
+  }
+  for (const type of ['gesturestart','gesturechange','touchstart','touchmove']) {
+    finder.addEventListener(type, preventZoom, { passive:false })
+  }
   let mode
 
   function finish(message = '') {
@@ -90,9 +102,9 @@ async function start() {
     finish()
     input.value = code
     const { error, product } = lookup(index, code)
-    if (acquired && (product || error === 'missing')) sound.play()
     if (error) showMessage(messages[error])
     else result.replaceChildren(productCard(product))
+    if (acquired && (product || error === 'missing')) sound.play()
   }
   function begin(kind) {
     finish()
