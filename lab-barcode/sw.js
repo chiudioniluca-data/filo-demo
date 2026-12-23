@@ -1,6 +1,6 @@
 const scope = self.registration.scope
 const prefix = 'filo-barcode:' + scope + ':'
-const version = prefix + 'v2'
+const version = prefix + 'v3'
 const urls = [
   'index.html', 'style.css', 'main.js', 'offline.js', 'manifest.webmanifest',
   'domain/gtin.js', 'domain/lookup.js', 'services/scanner.js', 'ui/product.js',
@@ -25,7 +25,8 @@ self.addEventListener('activate', event => {
 
 self.addEventListener('fetch', event => {
   const request = event.request
-  const url = request.url === scope ? urls[0] : request.url
+  const path = request.url.split('#')[0]
+  const url = path === scope ? urls[0] : path
   if (request.method !== 'GET' || !urls.includes(url)) return
   event.respondWith((async () => {
     const cache = await caches.open(version)

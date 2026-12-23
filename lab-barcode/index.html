@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; form-action 'none'; base-uri 'none'">
   <title>Filo Barcode</title>
   <meta name="theme-color" content="#faf6ee">
@@ -23,8 +23,19 @@
   <button id="photo" disabled>Leggi da fotografia</button>
 </div>
 <input hidden id="image" type="file" accept="image/*">
-<video hidden muted playsinline aria-label="Anteprima fotocamera"></video>
+<dialog id="finder" aria-labelledby="aim">
+  <video hidden muted playsinline aria-label="Anteprima fotocamera"></video>
+  <div class="tools">
+    <strong>Filo</strong>
+    <button id="sound" hidden aria-pressed="true">Suono</button>
+    <button id="torch" hidden aria-pressed="false">Torcia</button>
+  </div>
+  <div class="thread"><span id="aim">Centra il codice a barre</span></div>
+  <button id="close" autofocus>Interrompi</button>
+</dialog>
 <button hidden id="stop">Interrompi</button>
+<div id="notice" role="status"></div>
+<small hidden id="diagnosis"></small>
 <p>Tre codici di prova documentati online. Nessuna verifica fisica.</p>
 <form novalidate>
   <label for="code">Cifre sotto il codice a barre</label>

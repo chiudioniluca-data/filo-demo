@@ -1,13 +1,47 @@
 // Una sola sorgente attiva. Le immagini non escono dal browser.
-export function createScanner(video, onCode, onError) {
+export function createScanner(video, onCode, onError, torch) {
   let reader, stream, timer, deadline, objectURL
   let generation = 0
+
+  function setupTorch(track, id) {
+    try {
+      if (!track?.getCapabilities?.().torch || !track.applyConstraints) return
+      let active = false
+      torch.hidden = false
+      torch.disabled = false
+      torch.setAttribute('aria-pressed', 'false')
+      torch.onclick = async () => {
+        if (id !== generation || torch.disabled) return
+        torch.disabled = true
+        try {
+          await track.applyConstraints({advanced:[{torch: !active}]})
+          if (id !== generation) return
+          active = track.getSettings?.().torch ?? !active
+          torch.setAttribute('aria-pressed', String(active))
+        } catch {
+          if (id === generation) torch.hidden = true
+        } finally {
+          if (id === generation) torch.disabled = false
+        }
+      }
+    } catch { torch.hidden = true }
+  }
 
   function stop() {
     generation++
     clearTimeout(timer)
     clearTimeout(deadline)
-    stream?.getTracks().forEach(track => track.stop())
+    torch.hidden = true
+    torch.onclick = null
+    stream?.getTracks().forEach(track => {
+      track.onended = null
+      try {
+        if (track.getCapabilities?.().torch) {
+          track.applyConstraints({advanced:[{torch:false}]}).catch(() => {})
+        }
+      } catch {}
+      track.stop()
+    })
     stream = null
     video.srcObject = null
     video.hidden = true
@@ -29,10 +63,9 @@ export function createScanner(video, onCode, onError) {
     onError(message)
   }
 
-  function decode(source, rotate = false) {
-    const w = source.videoWidth || source.naturalWidth
-    const h = source.videoHeight || source.naturalHeight
-    const limit = source === video ? 1280 : 2000
+  function decode(source, rotate = false, limit = 1280) {
+    const w = source.videoWidth || source.naturalWidth || source.width
+    const h = source.videoHeight || source.naturalHeight || source.height
     const scale = Math.min(1, limit / Math.max(w, h))
     const canvas = document.createElement('canvas')
     canvas.width = Math.round((rotate ? h : w) * scale)
@@ -54,19 +87,58 @@ export function createScanner(video, onCode, onError) {
     }
   }
 
-  async function photo(file) {
+  async function photo(file, report) {
+    const notes = [file.type || 'Formato ignoto', file.size + ' byte']
     const id = start()
+    // Confronto temporaneo dello stesso file senza conservarlo.
+    if (report && file.size <= 12000000) {
+      try {
+        const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer())
+        notes.push('Impronta ' + [...new Uint8Array(digest, 0, 8)]
+          .map(n => n.toString(16).padStart(2, '0')).join(''))
+      } catch {}
+      if (id !== generation) return
+    }
     try {
       const image = new Image()
       objectURL = URL.createObjectURL(file)
       image.src = objectURL
       await image.decode()
       if (id !== generation) return
-      const code = decode(image) || decode(image, true)
+      const w = image.naturalWidth, h = image.naturalHeight
+      notes.push(w + '×' + h + (w > h ? ' orizzontale' : w < h ? ' verticale' : ' quadrata'))
+      function attempt(rotation, limit) {
+        const start = performance.now()
+        const code = decode(image, rotation, limit)
+        const scale = Math.min(1, limit / Math.max(w,h))
+        notes.push(Math.round(w*scale) + '×' + Math.round(h*scale) +
+          (rotation ? ' a 90°' : '') + (code ? ' letto ' : ' fallito ') +
+          Math.round(performance.now()-start) + ' ms')
+        return code
+      }
+      const code = attempt(false, 2000) || attempt(true, 2000)
+      // Prove temporanee: non cambiano l'esito della lettura standard.
+      if (report) {
+        if (!code) {
+          attempt(false, 1280)
+          const crop = document.createElement('canvas')
+          crop.width = Math.min(2000, Math.round(w * .6))
+          crop.height = Math.min(2000, Math.round(h * .6))
+          crop.getContext('2d').drawImage(image, (w-crop.width)/2, (h-crop.height)/2,
+            crop.width, crop.height, 0, 0, crop.width, crop.height)
+          const started = performance.now()
+          notes.push('Centro ' + crop.width + '×' + crop.height +
+            (decode(crop, false, 2000) ? ' letto ' : ' fallito ') +
+            Math.round(performance.now()-started) + ' ms')
+          crop.width = crop.height = 1
+        }
+        report(notes.join(' · '))
+      }
       stop()
       if (code) onCode(code)
       else onError('Codice illeggibile o formato non supportato. Ritaglia un solo codice con margini bianchi.')
     } catch {
+      if (id === generation) report?.(notes.join(' · '))
       if (id === generation) fail('Foto non leggibile. Prova con un JPEG o PNG.')
     }
   }
@@ -84,11 +156,14 @@ export function createScanner(video, onCode, onError) {
       }
       stream = media
       for (const track of media.getVideoTracks()) {
-        track.onended = () => { if (id === generation) fail('Fotocamera interrotta.') }
+        track.onended = () => { if (id === generation) report?.(notes.join(' · '))
+      if (id === generation) fail('Fotocamera interrotta.') }
       }
       video.hidden = false
       video.srcObject = media
       await video.play()
+      if (id !== generation) return
+      setupTorch(media.getVideoTracks()[0], id)
       let last = null
       function scan() {
         if (id !== generation) return

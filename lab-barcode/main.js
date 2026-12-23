@@ -20,6 +20,48 @@ function showMessage(text) {
   result.replaceChildren(message)
 }
 
+function confirmation(button) {
+  const Audio = window.AudioContext || window.webkitAudioContext
+  const key = 'filo-barcode.sound'
+  let enabled = true, context
+  try { enabled = localStorage.getItem(key) !== 'off' } catch {}
+  function update() {
+    button.hidden = !Audio
+    button.setAttribute('aria-pressed', String(enabled))
+  }
+  function prepare() {
+    if (!enabled || !Audio) return
+    try {
+      context ??= new Audio()
+      if (context.state !== 'running') context.resume().catch(() => {})
+    } catch { button.hidden = true }
+  }
+  button.onclick = () => {
+    enabled = !enabled
+    try { localStorage.setItem(key, enabled ? 'on' : 'off') } catch {}
+    update()
+    prepare()
+  }
+  update()
+  return { prepare, play() {
+    if (!enabled || context?.state !== 'running') return
+    try {
+      for (const [offset, frequency] of [[0, 660], [.065, 880]]) {
+        const t = context.currentTime + offset
+        const tone = context.createOscillator()
+        const gain = context.createGain()
+        tone.frequency.value = frequency
+        gain.gain.setValueAtTime(0, t)
+        gain.gain.linearRampToValueAtTime(.09, t + .008)
+        gain.gain.exponentialRampToValueAtTime(.0001, t + .085)
+        tone.connect(gain).connect(context.destination)
+        tone.start(t)
+        tone.stop(t + .09)
+      }
+    } catch {}
+  }}
+}
+
 async function start() {
   const response = await fetch('./data/products.json', {cache:'no-store'})
   if (!response.ok) throw new Error('Catalogo non disponibile')
@@ -27,58 +69,81 @@ async function start() {
   const scanAvailable = Boolean(globalThis.ZXingBrowser?.BrowserMultiFormatReader)
   const initial = 'Catalogo locale · ' + index.size + ' varianti' +
     (scanAvailable ? '' : ' · Lettore non disponibile, usa le cifre.')
-  const scanner = createScanner(document.querySelector('video'), search, reset)
+  const fileInput = el('image')
+  const notice = el('notice')
+  const diagnostics = el('diagnosis')
+  const sound = confirmation(el('sound'))
+  const scanner = createScanner(document.querySelector('video'), code => search(code, true),
+    finish, el('torch'))
+  const finder = el('finder')
+  let mode
 
-  function reset(message = initial) {
-    showMessage(message)
+  function finish(message = '') {
     scanner.stop()
+    if (finder.open) finder.close()
+    mode = null
     el('stop').hidden = true
-    el('image').value = ''
+    fileInput.value = ''
+    notice.textContent = message
   }
-  function search(code) {
-    reset()
+  function search(code, acquired = false) {
+    finish()
     input.value = code
     const { error, product } = lookup(index, code)
+    if (acquired && (product || error === 'missing')) sound.play()
     if (error) showMessage(messages[error])
     else result.replaceChildren(productCard(product))
   }
-  function begin(message) {
-    reset(message)
-    input.value = ''
-    el('stop').hidden = false
+  function begin(kind) {
+    finish()
+    mode = kind
+    diagnostics.hidden = true
+    el('stop').hidden = kind !== 'photo'
   }
   document.querySelector('form').onsubmit = event => {
     event.preventDefault()
+    diagnostics.hidden = true
     search(input.value)
   }
-  input.oninput = () => {
-    // Conserva l'esito precedente. Interrompi solo un'acquisizione in corso.
-    if (!el('stop').hidden) reset()
-  }
+  input.oninput = () => { if (mode) finish() }
   el('live').onclick = () => {
-    begin('Inquadra un solo codice, orizzontale e al centro.')
+    begin('live')
+    finder.showModal()
+    sound.prepare()
     scanner.live()
   }
   el('photo').onclick = () => {
-    reset()
-    input.value = ''
-    el('image').click()
+    finish()
+    sound.prepare()
+    fileInput.click()
   }
-  el('image').onchange = event => {
+  fileInput.onchange = event => {
     const file = event.target.files[0]
     if (!file) return
-    begin('Lettura della foto…')
-    scanner.photo(file)
+    begin('photo')
+    notice.textContent = 'Lettura della foto…'
+    const report = window.location?.hash === '#diagnosi' ? text => {
+      diagnostics.hidden = false
+      diagnostics.textContent = text
+    } : undefined
+    scanner.photo(file, report)
   }
-  el('stop').onclick = () => reset('Lettura interrotta.')
+  el('stop').onclick = el('close').onclick = () => finish()
+  finder.oncancel = event => {
+    event.preventDefault()
+    finish()
+  }
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && !el('stop').hidden) reset('Lettura interrotta.')
+    if (document.hidden && mode) finish()
   })
   window.addEventListener('pagehide', () => {
+    finish()
+    diagnostics.textContent = ''
     input.value = ''
-    reset()
+    showMessage(initial)
   })
-  reset()
+  finish()
+  showMessage(initial)
   el('live').disabled = el('photo').disabled = !scanAvailable
   el('search').disabled = false
   if (window.navigator) monitorOffline(el('offline'), scanAvailable)

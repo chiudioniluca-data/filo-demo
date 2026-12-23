@@ -21,7 +21,54 @@ summary { cursor:pointer; padding:.55rem 0; font-weight:600 }
 a { color:#66304e }
 .actions { display:flex; gap:.45rem; margin-bottom:.9rem }
 .actions button { background:#fffdf6; color:#492038; padding:.45rem }
-video { width:100%; max-height:38vh; background:#20131a }
 #stop { margin:0 0 .75rem }
 main > small { display:block; margin-top:1rem }
 a { color:inherit }
+
+/* Il filo guida delimita il mirino, il lettore usa sempre il fotogramma intero. */
+body:has(#finder[open]) { overflow:hidden }
+#finder {
+  position:fixed; inset:0; margin:0; border:0; padding:0; overflow:hidden;
+  width:100%; height:100%; height:100dvh; max-width:none; max-height:none;
+  background:#20131a; color:#faf6ee;
+}
+#finder video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover }
+.thread {
+  position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+  width:min(86vw, 34rem, 102vh); aspect-ratio:2.5;
+  border:2px solid #faf6ee; border-radius:1.55rem .6rem 1.55rem .6rem;
+  box-shadow:0 0 0 100vmax #20131a66, inset 0 0 3px #20131a;
+  pointer-events:none;
+}
+.thread::after {
+  content:""; position:absolute; right:12%; bottom:-3px; width:2.75rem;
+  border-bottom:4px dashed #492038;
+}
+#aim {
+  position:absolute; bottom:calc(100% + .8rem); left:0; width:100%;
+  text-align:center; font-weight:600; text-shadow:0 1px 4px #000;
+}
+.tools, #close { position:absolute; z-index:1 }
+.tools {
+  top:calc(env(safe-area-inset-top) + .75rem);
+  left:calc(env(safe-area-inset-left) + 1rem);
+  right:calc(env(safe-area-inset-right) + 1rem);
+  display:flex; align-items:center; gap:.5rem;
+}
+.tools strong { font:bold 2rem Georgia,serif; margin-right:auto; text-shadow:0 1px 5px #20131a }
+#finder button { margin:0; width:auto; background:#381e30; color:#faf6ee; border-color:#faf6ee }
+#finder button:focus-visible { outline:3px solid white; outline-offset:3px }
+#finder #close {
+  bottom:calc(env(safe-area-inset-bottom) + 1.25rem);
+  left:50%; transform:translateX(-50%); width:min(76%,18rem);
+  min-height:52px; border-radius:2rem; background:#faf6ee; color:#492038;
+}
+@media (max-height:430px) {
+  .thread { width: min(60vw, 84vh) }
+  #aim { bottom:calc(100% + .25rem) }
+  #finder #close { bottom:calc(env(safe-area-inset-bottom) + .45rem) }
+  .tools { top:calc(env(safe-area-inset-top) + .25rem) }
+}
+#finder .tools button { padding:.55rem .65rem; font-size:.9rem }
+#finder .tools button[aria-pressed=true] { background:#faf6ee; color:#381e30 }
+.tools button[aria-pressed=true]::before { content:"✓ " }
