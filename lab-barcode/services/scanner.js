@@ -116,37 +116,48 @@ export function createScanner(video, onCode, onError, torch) {
           Math.round(performance.now()-start) + ' ms')
         return code
       }
-      const code = attempt(false, 2000) || attempt(true, 2000)
-      // Prove temporanee: non cambiano l'esito della lettura standard.
-      if (report) {
-        if (!code) {
-          attempt(false, 1280)
-          // Bande orizzontali a scala 1:1. Un solo canvas temporaneo per volta.
-          const strip = document.createElement('canvas')
-          const width = Math.min(4096, w)
-          const height = Math.min(384, h)
-          const x = Math.floor((w - width) / 2)
-          for (const fraction of h <= height ? [.5] : [.5, .25, .75]) {
+      let code = attempt(false, 2000) || attempt(true, 2000)
+      // Recupera dettagli persi nella riduzione, con un solo canvas limitato.
+      if (!code && Math.max(w,h) > 2000) {
+        const strip = document.createElement('canvas')
+        bands: for (const rotate of [false, true]) {
+          const length = rotate ? h : w
+          const cross = rotate ? w : h
+          const width = Math.min(4096, length)
+          const height = Math.min(384, cross)
+          const x = Math.floor((length - width) / 2)
+          for (const fraction of cross <= height ? [.5] : [.5, .25, .75]) {
             await new Promise(resolve => setTimeout(resolve, 0))
             if (id !== generation) return
-            const y = Math.max(0, Math.min(h-height, Math.round(h*fraction-height/2)))
+            const y = Math.max(0, Math.min(cross-height, Math.round(cross*fraction-height/2)))
             const started = performance.now()
             let status = 'non letto'
             try {
               strip.width = width
               strip.height = height
-              strip.getContext('2d').drawImage(image, x, y, width, height, 0, 0, width, height)
-              if (reader.decodeFromCanvas(strip)?.getText()) status = 'letto'
+              const ctx = strip.getContext('2d')
+              if (rotate) {
+                ctx.translate(0, height)
+                ctx.rotate(-Math.PI / 2)
+                ctx.drawImage(image, y, x, height, width, 0, 0, height, width)
+              } else {
+                ctx.drawImage(image, x, y, width, height, 0, 0, width, height)
+              }
+              code = reader.decodeFromCanvas(strip)?.getText()
+              if (code) status = 'letto'
             } catch (error) {
               if (error.name === 'RangeError') status = 'memoria insufficiente'
             } finally {
               strip.width = strip.height = 1
             }
-            notes.push('Banda ' + fraction*100 + '% ' + width + '×' + height +
-              ' ' + status + ' ' + Math.round(performance.now()-started) + ' ms')
-            if (status !== 'non letto') break
+            notes.push((rotate ? 'Banda verticale ' : 'Banda ') + fraction*100 + '% ' +
+              width + '×' + height + ' ' + status + ' ' + Math.round(performance.now()-started) + ' ms')
+            if (status !== 'non letto') break bands
           }
         }
+      }
+      if (report) {
+        if (!code) attempt(false, 1280)
         report(notes.join(' · '))
       }
       stop()

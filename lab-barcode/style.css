@@ -55,7 +55,18 @@ body:has(#finder[open]) { overflow:hidden }
   top:calc(env(safe-area-inset-top) + .75rem);
   left:calc(env(safe-area-inset-left) + 1rem);
   right:calc(env(safe-area-inset-right) + 1rem);
-  display:flex; align-items:center; gap:.5rem;
+  bottom:calc(env(safe-area-inset-bottom) + .75rem);
+  pointer-events:none;
+}
+.switches {
+  position:absolute; right:0; bottom:4.25rem;
+  display:flex; flex-direction:column; gap:.5rem; pointer-events:auto;
+}
+@media (max-height:620px) {
+  .switches { bottom:auto; top:0; gap:.25rem }
+}
+@media (orientation:landscape) {
+  .switches { top:50%; bottom:auto; transform:translateY(-50%) }
 }
 .tools strong { font:bold 2rem Georgia,serif; margin-right:auto; text-shadow:0 1px 5px #20131a }
 #finder button { margin:0; width:auto; background:#381e30; color:#faf6ee; border-color:#faf6ee }
@@ -78,5 +89,5 @@ body:has(#finder[open]) { overflow:hidden }
 .tools [aria-pressed=true] .muted, .tools [aria-pressed=false] .lit { display:none }
 @media (max-width:350px) {
   #finder .tools button { padding:.4rem; font-size:.84rem }
-  .tools { gap:.3rem }
+  .switches { gap:.3rem }
 }
