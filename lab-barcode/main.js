@@ -1,3 +1,4 @@
+import { interpret } from './domain/interpret.js'
 import { monitorOffline } from './offline.js'
 import { indexProducts, lookup } from './domain/lookup.js'
 import { productCard } from './ui/product.js'
@@ -73,7 +74,7 @@ async function start() {
   const notice = el('notice')
   const diagnostics = el('diagnosis')
   const sound = confirmation(el('sound'))
-  const scanner = createScanner(document.querySelector('video'), code => search(code, true),
+  const scanner = createScanner(document.querySelector('video'), acquired,
     message => {
       finish()
       showMessage(message)
@@ -98,13 +99,32 @@ async function start() {
     fileInput.value = ''
     notice.textContent = message
   }
-  function search(code, acquired = false) {
+  function acquired(scan) {
+    const {gtin, kind} = interpret(scan)
+    const format = scan.format.replace('_', '-').replace('DATA-MATRIX','Data Matrix').replace('QR-CODE','QR Code')
+    if (gtin) {
+      search(gtin, true)
+    } else {
+      finish()
+      input.value = ''
+      showMessage(kind + ' · Identificativo prodotto non determinato.')
+    }
+    const details = document.createElement('details')
+    const summary = document.createElement('summary')
+    summary.textContent = format + (gtin ? ' · GTIN ' + gtin : '') + ' · Contenuto originale'
+    const content = document.createElement('pre')
+    content.textContent = scan.raw
+    details.append(summary, content)
+    if (result.children[0].tagName === 'P') result.append(details)
+    else result.children[0].append(details)
+    if (gtin) sound.play()
+  }
+  function search(code, scanned = false) {
     finish()
-    input.value = code
-    const { error, product } = lookup(index, code)
+    input.value = scanned && code.length === 14 ? '' : code
+    const { error, product } = lookup(index, code, {allow14:scanned})
     if (error) showMessage(messages[error])
     else result.replaceChildren(productCard(product))
-    if (acquired && (product || error === 'missing')) sound.play()
   }
   function begin(kind) {
     finish()

@@ -17,8 +17,8 @@ export function indexProducts(catalog) {
   return index
 }
 
-export function lookup(index, code) {
-  const result = validateGtin(code)
+export function lookup(index, code, options) {
+  const result = validateGtin(code, options)
   if (result.error) return result
   const product = index.get(result.key)
   return product ? { product } : { error: 'missing' }

@@ -1,9 +1,9 @@
 const scope = self.registration.scope
 const prefix = 'filo-barcode:' + scope + ':'
-const version = prefix + 'v5'
+const version = prefix + 'v6'
 const urls = [
   'index.html', 'style.css', 'main.js', 'offline.js', 'manifest.webmanifest',
-  'domain/gtin.js', 'domain/lookup.js', 'services/scanner.js', 'ui/product.js',
+  'domain/gtin.js', 'domain/interpret.js', 'domain/lookup.js', 'services/scanner.js', 'ui/product.js',
   'data/products.json', 'vendor/zxing-browser.min.js', 'vendor/ATTRIBUTIONS.txt',
   'icons/barcode-180.png', 'icons/barcode-192.png', 'icons/barcode-512.png'
 ].map(path => new URL(path, scope).href)

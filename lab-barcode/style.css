@@ -91,3 +91,7 @@ body:has(#finder[open]) { overflow:hidden }
   #finder .tools button { padding:.4rem; font-size:.84rem }
   .switches { gap:.3rem }
 }
+
+#result details { margin-top: .75rem; overflow-wrap: anywhere; }
+#result summary { cursor: pointer; }
+#result pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .9rem; }

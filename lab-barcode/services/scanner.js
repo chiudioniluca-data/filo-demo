@@ -1,6 +1,6 @@
 // Una sola sorgente attiva. Le immagini non escono dal browser.
 export function createScanner(video, onCode, onError, torch) {
-  let reader, stream, timer, deadline, objectURL
+  let reader, preferred, stream, timer, deadline, objectURL
   let generation = 0
 
   function setupTorch(track, id) {
@@ -53,7 +53,11 @@ export function createScanner(video, onCode, onError, torch) {
     stop()
     const { BrowserMultiFormatReader, BarcodeFormat } = globalThis.ZXingBrowser
     reader ??= new BrowserMultiFormatReader()
-    reader.possibleFormats = [BarcodeFormat.EAN_13, BarcodeFormat.EAN_8, BarcodeFormat.UPC_A]
+    preferred ??= new BrowserMultiFormatReader()
+    const formats = [BarcodeFormat.EAN_13, BarcodeFormat.EAN_8, BarcodeFormat.UPC_A,
+      BarcodeFormat.DATA_MATRIX, BarcodeFormat.QR_CODE]
+    preferred.possibleFormats = formats
+    reader.possibleFormats = [...formats, BarcodeFormat.ITF]
     deadline = setTimeout(() => fail('Tempo scaduto. Riprova o inserisci le cifre.'), 30000)
     return generation
   }
@@ -63,25 +67,48 @@ export function createScanner(video, onCode, onError, torch) {
     onError(message)
   }
 
-  function decode(source, rotate = false, limit = 1280) {
+  function context(canvas) {
+    const ctx = canvas.getContext('2d')
+    if (!ctx) throw new RangeError('canvas')
+    return ctx
+  }
+
+  function read(canvas, decoder = reader) {
+    let result
+    try {
+      result = decoder.decodeFromCanvas(canvas)
+    } catch (error) {
+      if (error.name === 'RangeError' || error.name === 'QuotaExceededError') throw new RangeError('canvas')
+      return null
+    }
+    const format = globalThis.ZXingBrowser.BarcodeFormat[result.getBarcodeFormat()]
+    const raw = result.getText()
+    if (!raw || !format) return null
+    // ASCII 29 da solo può essere testo letterale. Verificare anche il codeword.
+    const fnc1 = format === 'DATA_MATRIX' && result.getRawBytes()?.[0] === 232
+    const scan = {format, raw, fnc1}
+    // Un ITF spurio può nascondere un EAN anche nello stesso fotogramma.
+    if (format === 'ITF' && decoder === reader) return read(canvas, preferred) || scan
+    return scan
+  }
+
+  function decode(source, rotate = false, limit = 1280, decoder = reader) {
     const w = source.videoWidth || source.naturalWidth || source.width
     const h = source.videoHeight || source.naturalHeight || source.height
     const scale = Math.min(1, limit / Math.max(w, h))
     const canvas = document.createElement('canvas')
     canvas.width = Math.round((rotate ? h : w) * scale)
     canvas.height = Math.round((rotate ? w : h) * scale)
-    const ctx = canvas.getContext('2d')
-    ctx.fillStyle = 'white'
-    ctx.fillRect(0, 0, canvas.width, canvas.height)
-    if (rotate) {
-      ctx.translate(canvas.width, 0)
-      ctx.rotate(Math.PI / 2)
-    }
-    ctx.drawImage(source, 0, 0, w * scale, h * scale)
     try {
-      return reader.decodeFromCanvas(canvas).getText()
-    } catch {
-      return null
+      const ctx = context(canvas)
+      ctx.fillStyle = 'white'
+      ctx.fillRect(0, 0, canvas.width, canvas.height)
+      if (rotate) {
+        ctx.translate(canvas.width, 0)
+        ctx.rotate(Math.PI / 2)
+      }
+      ctx.drawImage(source, 0, 0, w * scale, h * scale)
+      return read(canvas, decoder)
     } finally {
       canvas.width = canvas.height = 1
     }
@@ -107,9 +134,16 @@ export function createScanner(video, onCode, onError, torch) {
       if (id !== generation) return
       const w = image.naturalWidth, h = image.naturalHeight
       notes.push(w + '×' + h + (w > h ? ' orizzontale' : w < h ? ' verticale' : ' quadrata'))
+      let itf, conflict = false
+      function consider(scan) {
+        if (scan?.format !== 'ITF') return scan
+        if (itf && scan.raw !== itf.raw) conflict = true
+        itf = scan
+        return null
+      }
       function attempt(rotation, limit) {
         const start = performance.now()
-        const code = decode(image, rotation, limit)
+        const code = consider(decode(image, rotation, limit))
         const scale = Math.min(1, limit / Math.max(w,h))
         notes.push(Math.round(w*scale) + '×' + Math.round(h*scale) +
           (rotation ? ' a 90°' : '') + (code ? ' letto ' : ' fallito ') +
@@ -135,7 +169,7 @@ export function createScanner(video, onCode, onError, torch) {
             try {
               strip.width = width
               strip.height = height
-              const ctx = strip.getContext('2d')
+              const ctx = context(strip)
               if (rotate) {
                 ctx.translate(0, height)
                 ctx.rotate(-Math.PI / 2)
@@ -143,10 +177,8 @@ export function createScanner(video, onCode, onError, torch) {
               } else {
                 ctx.drawImage(image, x, y, width, height, 0, 0, width, height)
               }
-              code = reader.decodeFromCanvas(strip)?.getText()
+              code = consider(read(strip))
               if (code) status = 'letto'
-            } catch (error) {
-              if (error.name === 'RangeError') status = 'memoria insufficiente'
             } finally {
               strip.width = strip.height = 1
             }
@@ -156,14 +188,42 @@ export function createScanner(video, onCode, onError, torch) {
           }
         }
       }
-      if (report) {
-        if (!code) attempt(false, 1280)
-        report(notes.join(' · '))
+      if (!code && Math.min(w,h) > 800) {
+        const tile = document.createElement('canvas')
+        // Finestre native limitate lungo l'asse maggiore, anche ai bordi.
+        const vertical = h >= w
+        const width = Math.min(w, 1200), height = Math.min(h, 720)
+        for (const pos of [.5, .68, .32, 0, 1]) {
+          await new Promise(resolve => setTimeout(resolve, 0))
+          if (id !== generation) return
+          const x = Math.round(Math.max(0, Math.min(w-width, w*(vertical ? .5 : pos)-width/2)))
+          const y = Math.round(Math.max(0, Math.min(h-height, h*(vertical ? pos : .5)-height/2)))
+          const started = performance.now()
+          try {
+            tile.width = width
+            tile.height = height
+            context(tile).drawImage(image, x, y, width, height, 0, 0, width, height)
+            code = consider(read(tile))
+          } finally { tile.width = tile.height = 1 }
+          notes.push('Ritaglio nativo ' + pos + (code ? ' letto ' : ' fallito ') +
+            Math.round(performance.now()-started) + ' ms')
+          if (code) break
+        }
       }
+      if (!code && Math.max(w,h) > 1280) code = attempt(false, 1280)
+      if (!code && !conflict) code = itf
+      if (itf) notes.push(conflict ? 'ITF discordanti' : 'ITF candidato')
+      report?.(notes.join(' · '))
+      if (!code && conflict) return fail('Codici discordanti. Inquadra un solo codice.')
       stop()
       if (code) onCode(code)
       else onError('Codice illeggibile o formato non supportato. Ritaglia un solo codice con margini bianchi.')
-    } catch {
+    } catch (error) {
+      if (['RangeError','QuotaExceededError'].includes(error.name) && id === generation) {
+        notes.push('Memoria o canvas non disponibile')
+        report?.(notes.join(' · '))
+        return fail('Memoria o canvas non disponibile. Ritaglia la foto o inserisci le cifre.')
+      }
       if (id === generation) report?.(notes.join(' · '))
       if (id === generation) fail('Foto non leggibile. Prova con un JPEG o PNG.')
     }
@@ -195,9 +255,12 @@ export function createScanner(video, onCode, onError, torch) {
       function scan() {
         if (id !== generation) return
         try {
-          const code = video.readyState >= 2 ? decode(video) : null
+          let code = video.readyState >= 2 ? decode(video) : null
+          if (code?.format === 'ITF') {
+            code = decode(video, true, 1280, preferred) || code
+          }
           // Due fotogrammi concordi, poi chiusura prima della ricerca.
-          if (code && code === last) {
+          if (code && code.format === last?.format && code.raw === last.raw && code.fnc1 === last.fnc1) {
             stop()
             onCode(code)
             return
